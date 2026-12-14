@@ -4,7 +4,7 @@ go 1.26.0
 
 require (
 	github.com/rs/zerolog v1.35.1
-	go.mau.fi/whatsmeow v0.0.0-20261202155347-f9f3b1a41006
+	go.mau.fi/whatsmeow v0.0.0-20261214203855-46e3a362c919
 	google.golang.org/protobuf v1.36.12
 	modernc.org/sqlite v1.62.0
 )
