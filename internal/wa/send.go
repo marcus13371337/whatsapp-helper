@@ -238,7 +238,7 @@ func (c *Client) Download(ctx context.Context, raw string, into io.Writer) (help
 		return helper.Downloaded{}, err
 	}
 	data, err := c.fetch(ctx, ref)
-	if err != nil && len(ref.Inline) > 0 {
+	if errors.Is(err, errMediaGone) && len(ref.Inline) > 0 {
 		data, err = ref.Inline, nil
 	}
 	if err != nil {

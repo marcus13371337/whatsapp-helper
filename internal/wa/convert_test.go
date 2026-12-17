@@ -95,7 +95,7 @@ func TestPicturesVoiceNotesAndDocumentsBecomeAttachmentsWithARef(t *testing.T) {
 	}
 }
 
-func TestASharedLinkCarriesItsAddressTitleAndPictureWhichFallsBackToTheOneInTheMessage(t *testing.T) {
+func TestASharedLinkCarriesItsAddressTitleAndPictureFromWhatsAppsServers(t *testing.T) {
 	in, wa := openTestInbox(t)
 	mediaKey := []byte("0123456789abcdef0123456789abcdef")
 	link := &waE2E.Message{ExtendedTextMessage: &waE2E.ExtendedTextMessage{
@@ -116,13 +116,12 @@ func TestASharedLinkCarriesItsAddressTitleAndPictureWhichFallsBackToTheOneInTheM
 		t.Fatalf("message %+v, link %+v", got.message, shared)
 	}
 	ref, err := decodeRef(shared.Picture.Ref)
-	if err != nil || shared.Picture.Kind != "image" || shared.Picture.Type != "image/jpeg" || ref.DirectPath != "/v/thumb" || string(ref.MediaKey) != string(mediaKey) || string(ref.FileEncSHA256) != "enc-hash" || string(ref.FileSHA256) != "plain-hash" || ref.MediaType != string(whatsmeow.MediaLinkThumbnail) {
+	if err != nil || shared.Picture.Kind != "image" || shared.Picture.Type != "image/jpeg" || ref.DirectPath != "/v/thumb" || string(ref.MediaKey) != string(mediaKey) || string(ref.FileEncSHA256) != "enc-hash" || string(ref.FileSHA256) != "plain-hash" || ref.MediaType != string(whatsmeow.MediaLinkThumbnail) || string(ref.Inline) != "small" {
 		t.Fatalf("picture %+v, ref %+v, %v", shared.Picture, ref, err)
 	}
 	var file bytes.Buffer
-	downloaded, err := (&Client{wa: wa}).Download(context.Background(), shared.Picture.Ref, &file)
-	if err != nil || file.String() != "small" || downloaded.Type != "image/jpeg" {
-		t.Fatalf("with WhatsApp's copy out of reach: file %q, %+v, %v", file.String(), downloaded, err)
+	if _, err := (&Client{wa: wa}).Download(context.Background(), shared.Picture.Ref, &file); err == nil || file.Len() != 0 {
+		t.Fatalf("offline, the full-size picture is asked for again later, not swapped for the small one: file %q, %v", file.String(), err)
 	}
 }
 

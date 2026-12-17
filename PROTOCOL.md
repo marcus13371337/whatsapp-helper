@@ -149,7 +149,7 @@ A message:
 
 Keep an attachment's `ref` with the message: it is what `attachment` needs. It contains the attachment's decryption key, so store it like the message itself.
 
-**Differs from Messenger:** `link` comes in every chat. Its `url` is the address as written in the text, with `https://` added when it has no scheme. When a link's full-size `picture` can't be downloaded, `attachment` answers with the small one that came in the message.
+**Differs from Messenger:** `link` comes in every chat. Its `url` is the address as written in the text, with `https://` added when it has no scheme. When WhatsApp has deleted a link's full-size `picture`, `attachment` answers with the small one that came in the message.
 
 ### `send`
 
