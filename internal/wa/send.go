@@ -237,16 +237,30 @@ func (c *Client) Download(ctx context.Context, raw string, into io.Writer) (help
 	if err != nil {
 		return helper.Downloaded{}, err
 	}
-	data, err := c.wa.DownloadMediaWithPath(ctx, ref.DirectPath, ref.FileEncSHA256, ref.FileSHA256, ref.MediaKey, whatsmeow.MediaType(ref.MediaType), "", len(ref.FileSHA256) == 0)
+	data, err := c.fetch(ctx, ref)
+	if errors.Is(err, errMediaGone) && len(ref.Inline) > 0 {
+		data, err = ref.Inline, nil
+	}
 	if err != nil {
-		c.log.Error().Err(err).Msg("Could not download an attachment")
-		if errors.Is(err, whatsmeow.ErrMediaDownloadFailedWith403) || errors.Is(err, whatsmeow.ErrMediaDownloadFailedWith404) || errors.Is(err, whatsmeow.ErrMediaDownloadFailedWith410) {
-			return helper.Downloaded{}, errMediaGone
-		}
-		return helper.Downloaded{}, refusal(err)
+		return helper.Downloaded{}, err
 	}
 	if _, err := into.Write(data); err != nil {
 		return helper.Downloaded{}, err
 	}
 	return helper.Downloaded{Type: ref.Type, Name: ref.Name}, nil
+}
+
+func (c *Client) fetch(ctx context.Context, ref attachmentRef) ([]byte, error) {
+	if ref.DirectPath == "" {
+		return nil, errMediaGone
+	}
+	data, err := c.wa.DownloadMediaWithPath(ctx, ref.DirectPath, ref.FileEncSHA256, ref.FileSHA256, ref.MediaKey, whatsmeow.MediaType(ref.MediaType), "", len(ref.FileSHA256) == 0)
+	if err != nil {
+		c.log.Error().Err(err).Msg("Could not download an attachment")
+		if errors.Is(err, whatsmeow.ErrMediaDownloadFailedWith403) || errors.Is(err, whatsmeow.ErrMediaDownloadFailedWith404) || errors.Is(err, whatsmeow.ErrMediaDownloadFailedWith410) {
+			return nil, errMediaGone
+		}
+		return nil, refusal(err)
+	}
+	return data, nil
 }

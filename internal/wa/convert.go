@@ -184,7 +184,9 @@ func fill(message *helper.Message, msg *waE2E.Message) bool {
 	case msg.Conversation != nil:
 		message.Text = msg.GetConversation()
 	case msg.ExtendedTextMessage != nil:
-		message.Text = msg.GetExtendedTextMessage().GetText()
+		text := msg.GetExtendedTextMessage()
+		message.Text = text.GetText()
+		message.Link = linkOf(message.ID, text)
 	case msg.ImageMessage != nil:
 		image := msg.GetImageMessage()
 		message.Text = image.GetCaption()
@@ -214,6 +216,38 @@ func fill(message *helper.Message, msg *waE2E.Message) bool {
 		return false
 	}
 	return true
+}
+
+func linkOf(messageID string, text *waE2E.ExtendedTextMessage) *helper.Link {
+	if text.GetMatchedText() == "" {
+		return nil
+	}
+	return &helper.Link{
+		URL:     withScheme(text.GetMatchedText()),
+		Title:   text.GetTitle(),
+		Picture: linkPicture(messageID, text),
+	}
+}
+
+func withScheme(address string) string {
+	lower := strings.ToLower(address)
+	if strings.HasPrefix(lower, "http://") || strings.HasPrefix(lower, "https://") {
+		return address
+	}
+	return "https://" + address
+}
+
+func linkPicture(messageID string, text *waE2E.ExtendedTextMessage) *helper.Attachment {
+	ref := attachmentRef{Type: "image/jpeg", MediaType: string(whatsmeow.MediaLinkThumbnail), Inline: text.GetJPEGThumbnail()}
+	if text.GetThumbnailDirectPath() != "" && len(text.GetMediaKey()) > 0 {
+		ref.DirectPath = text.GetThumbnailDirectPath()
+		ref.MediaKey = text.GetMediaKey()
+		ref.FileSHA256 = text.GetThumbnailSHA256()
+		ref.FileEncSHA256 = text.GetThumbnailEncSHA256()
+	} else if len(ref.Inline) == 0 {
+		return nil
+	}
+	return &helper.Attachment{ID: messageID, Kind: "image", Type: ref.Type, Ref: ref.encode()}
 }
 
 func nonEmpty(parts ...string) []string {

@@ -15,6 +15,7 @@ type attachmentRef struct {
 	FileSHA256    []byte `json:"file_sha256,omitempty"`
 	FileEncSHA256 []byte `json:"file_enc_sha256,omitempty"`
 	MediaType     string `json:"media_type"`
+	Inline        []byte `json:"inline,omitempty"`
 }
 
 func (r attachmentRef) encode() string {
@@ -28,7 +29,8 @@ func decodeRef(ref string) (attachmentRef, error) {
 	if err == nil {
 		err = json.Unmarshal(raw, &r)
 	}
-	if err != nil || r.DirectPath == "" || len(r.MediaKey) == 0 || r.MediaType == "" {
+	downloadable := r.DirectPath != "" && len(r.MediaKey) > 0 && r.MediaType != ""
+	if err != nil || (!downloadable && len(r.Inline) == 0) {
 		return r, helper.Errorf(helper.CodeBadRequest, "That attachment ref did not come from a message.")
 	}
 	return r, nil
