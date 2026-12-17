@@ -1,6 +1,7 @@
 package wa
 
 import (
+	"bytes"
 	"context"
 	"testing"
 	"time"
@@ -91,6 +92,67 @@ func TestPicturesVoiceNotesAndDocumentsBecomeAttachmentsWithARef(t *testing.T) {
 		if attachment.Kind != c.kind || attachment.Name != c.name || err != nil || string(ref.MediaKey) != string(mediaKey) || ref.DirectPath == "" {
 			t.Fatalf("%s: attachment %+v, ref %+v, %v", c.kind, attachment, ref, err)
 		}
+	}
+}
+
+func TestASharedLinkCarriesItsAddressTitleAndPictureFromWhatsAppsServers(t *testing.T) {
+	in, _ := openTestInbox(t)
+	mediaKey := []byte("0123456789abcdef0123456789abcdef")
+	link := &waE2E.Message{ExtendedTextMessage: &waE2E.ExtendedTextMessage{
+		Text:                proto.String("look https://corner.example/menu"),
+		MatchedText:         proto.String("https://corner.example/menu"),
+		Title:               proto.String("Lunch menu"),
+		Description:         proto.String("What we cook today"),
+		JPEGThumbnail:       []byte("small"),
+		ThumbnailDirectPath: proto.String("/v/thumb"),
+		ThumbnailSHA256:     []byte("plain-hash"),
+		ThumbnailEncSHA256:  []byte("enc-hash"),
+		MediaKey:            mediaKey,
+	}}
+
+	got, _ := in.convert(context.Background(), fromAda("L1", link), false)
+
+	shared := got.message.Link
+	if got.message.Text != "look https://corner.example/menu" || shared == nil || shared.URL != "https://corner.example/menu" || shared.Title != "Lunch menu" || shared.Description != "What we cook today" || shared.Picture == nil {
+		t.Fatalf("message %+v, link %+v", got.message, shared)
+	}
+	ref, err := decodeRef(shared.Picture.Ref)
+	if err != nil || shared.Picture.Kind != "image" || shared.Picture.Type != "image/jpeg" || ref.DirectPath != "/v/thumb" || string(ref.MediaKey) != string(mediaKey) || string(ref.FileEncSHA256) != "enc-hash" || string(ref.FileSHA256) != "plain-hash" || ref.MediaType != string(whatsmeow.MediaLinkThumbnail) || len(ref.Inline) != 0 {
+		t.Fatalf("picture %+v, ref %+v, %v", shared.Picture, ref, err)
+	}
+}
+
+func TestALinkWhosePictureCameOnlyInTheMessageIsHandedOverFromTheMessageItself(t *testing.T) {
+	in, _ := openTestInbox(t)
+	link := &waE2E.Message{ExtendedTextMessage: &waE2E.ExtendedTextMessage{
+		Text:          proto.String("corner.example"),
+		MatchedText:   proto.String("corner.example"),
+		JPEGThumbnail: []byte("small jpeg"),
+	}}
+
+	got, _ := in.convert(context.Background(), fromAda("L2", link), false)
+	shared := got.message.Link
+	if shared == nil || shared.Picture == nil {
+		t.Fatalf("link %+v", shared)
+	}
+	var file bytes.Buffer
+	downloaded, err := (&Client{}).Download(context.Background(), shared.Picture.Ref, &file)
+
+	if err != nil || file.String() != "small jpeg" || downloaded.Type != "image/jpeg" || shared.URL != "https://corner.example" {
+		t.Fatalf("url %q, file %q, %+v, %v", shared.URL, file.String(), downloaded, err)
+	}
+}
+
+func TestALinkWithoutAPictureHasNoneAndATextWithoutAnAddressHasNoLink(t *testing.T) {
+	in, _ := openTestInbox(t)
+	bare := &waE2E.Message{ExtendedTextMessage: &waE2E.ExtendedTextMessage{Text: proto.String("http://corner.example"), MatchedText: proto.String("http://corner.example")}}
+	plain := &waE2E.Message{ExtendedTextMessage: &waE2E.ExtendedTextMessage{Text: proto.String("no address here")}}
+
+	linked, _ := in.convert(context.Background(), fromAda("L3", bare), false)
+	unlinked, _ := in.convert(context.Background(), fromAda("L4", plain), false)
+
+	if linked.message.Link == nil || linked.message.Link.URL != "http://corner.example" || linked.message.Link.Picture != nil || unlinked.message.Link != nil {
+		t.Fatalf("linked %+v, unlinked %+v", linked.message.Link, unlinked.message.Link)
 	}
 }
 

@@ -237,6 +237,10 @@ func (c *Client) Download(ctx context.Context, raw string, into io.Writer) (help
 	if err != nil {
 		return helper.Downloaded{}, err
 	}
+	if len(ref.Inline) > 0 {
+		_, err := into.Write(ref.Inline)
+		return helper.Downloaded{Type: ref.Type, Name: ref.Name}, err
+	}
 	data, err := c.wa.DownloadMediaWithPath(ctx, ref.DirectPath, ref.FileEncSHA256, ref.FileSHA256, ref.MediaKey, whatsmeow.MediaType(ref.MediaType), "", len(ref.FileSHA256) == 0)
 	if err != nil {
 		c.log.Error().Err(err).Msg("Could not download an attachment")

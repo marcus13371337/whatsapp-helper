@@ -139,6 +139,7 @@ A message:
 | `from_me` | Whether the linked account sent it, from any device. |
 | `sent_at` | Date. |
 | `text` | May be empty. Shared links and locations arrive as text. Captions of pictures, videos and documents arrive as text. |
+| `link` | When the text shares a web address with a preview: `url`, `title`, `description` and `picture`, an attachment as below. `url` is the address as written in the text, with `https://` added when it has no scheme. `title`, `description` and `picture` are left out when the preview has none. |
 | `reply_to_id` | The message this one answers, when it is a reply. |
 | `attachments` | List, possibly empty. Each has `id`, `kind` (`image`, `video`, `audio`, `sticker`, `file`), `type` (media type), `name`, `size` (bytes, when known) and `ref`. Voice notes are `audio`. |
 | `reactions` | On history only: `sender_id`, `emoji`. Live changes come as `reaction` events. |
