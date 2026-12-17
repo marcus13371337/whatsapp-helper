@@ -223,10 +223,9 @@ func linkOf(messageID string, text *waE2E.ExtendedTextMessage) *helper.Link {
 		return nil
 	}
 	return &helper.Link{
-		URL:         withScheme(text.GetMatchedText()),
-		Title:       text.GetTitle(),
-		Description: text.GetDescription(),
-		Picture:     linkPicture(messageID, text),
+		URL:     withScheme(text.GetMatchedText()),
+		Title:   text.GetTitle(),
+		Picture: linkPicture(messageID, text),
 	}
 }
 
@@ -239,16 +238,13 @@ func withScheme(address string) string {
 }
 
 func linkPicture(messageID string, text *waE2E.ExtendedTextMessage) *helper.Attachment {
-	ref := attachmentRef{Type: "image/jpeg", MediaType: string(whatsmeow.MediaLinkThumbnail)}
-	switch {
-	case text.GetThumbnailDirectPath() != "" && len(text.GetMediaKey()) > 0:
+	ref := attachmentRef{Type: "image/jpeg", MediaType: string(whatsmeow.MediaLinkThumbnail), Inline: text.GetJPEGThumbnail()}
+	if text.GetThumbnailDirectPath() != "" && len(text.GetMediaKey()) > 0 {
 		ref.DirectPath = text.GetThumbnailDirectPath()
 		ref.MediaKey = text.GetMediaKey()
 		ref.FileSHA256 = text.GetThumbnailSHA256()
 		ref.FileEncSHA256 = text.GetThumbnailEncSHA256()
-	case len(text.GetJPEGThumbnail()) > 0:
-		ref.Inline = text.GetJPEGThumbnail()
-	default:
+	} else if len(ref.Inline) == 0 {
 		return nil
 	}
 	return &helper.Attachment{ID: messageID, Kind: "image", Type: ref.Type, Ref: ref.encode()}

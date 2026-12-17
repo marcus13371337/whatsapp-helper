@@ -95,14 +95,13 @@ func TestPicturesVoiceNotesAndDocumentsBecomeAttachmentsWithARef(t *testing.T) {
 	}
 }
 
-func TestASharedLinkCarriesItsAddressTitleAndPictureFromWhatsAppsServers(t *testing.T) {
-	in, _ := openTestInbox(t)
+func TestASharedLinkCarriesItsAddressTitleAndPictureWhichFallsBackToTheOneInTheMessage(t *testing.T) {
+	in, wa := openTestInbox(t)
 	mediaKey := []byte("0123456789abcdef0123456789abcdef")
 	link := &waE2E.Message{ExtendedTextMessage: &waE2E.ExtendedTextMessage{
 		Text:                proto.String("look https://corner.example/menu"),
 		MatchedText:         proto.String("https://corner.example/menu"),
 		Title:               proto.String("Lunch menu"),
-		Description:         proto.String("What we cook today"),
 		JPEGThumbnail:       []byte("small"),
 		ThumbnailDirectPath: proto.String("/v/thumb"),
 		ThumbnailSHA256:     []byte("plain-hash"),
@@ -113,12 +112,17 @@ func TestASharedLinkCarriesItsAddressTitleAndPictureFromWhatsAppsServers(t *test
 	got, _ := in.convert(context.Background(), fromAda("L1", link), false)
 
 	shared := got.message.Link
-	if got.message.Text != "look https://corner.example/menu" || shared == nil || shared.URL != "https://corner.example/menu" || shared.Title != "Lunch menu" || shared.Description != "What we cook today" || shared.Picture == nil {
+	if got.message.Text != "look https://corner.example/menu" || shared == nil || shared.URL != "https://corner.example/menu" || shared.Title != "Lunch menu" || shared.Picture == nil {
 		t.Fatalf("message %+v, link %+v", got.message, shared)
 	}
 	ref, err := decodeRef(shared.Picture.Ref)
-	if err != nil || shared.Picture.Kind != "image" || shared.Picture.Type != "image/jpeg" || ref.DirectPath != "/v/thumb" || string(ref.MediaKey) != string(mediaKey) || string(ref.FileEncSHA256) != "enc-hash" || string(ref.FileSHA256) != "plain-hash" || ref.MediaType != string(whatsmeow.MediaLinkThumbnail) || len(ref.Inline) != 0 {
+	if err != nil || shared.Picture.Kind != "image" || shared.Picture.Type != "image/jpeg" || ref.DirectPath != "/v/thumb" || string(ref.MediaKey) != string(mediaKey) || string(ref.FileEncSHA256) != "enc-hash" || string(ref.FileSHA256) != "plain-hash" || ref.MediaType != string(whatsmeow.MediaLinkThumbnail) {
 		t.Fatalf("picture %+v, ref %+v, %v", shared.Picture, ref, err)
+	}
+	var file bytes.Buffer
+	downloaded, err := (&Client{wa: wa}).Download(context.Background(), shared.Picture.Ref, &file)
+	if err != nil || file.String() != "small" || downloaded.Type != "image/jpeg" {
+		t.Fatalf("with WhatsApp's copy out of reach: file %q, %+v, %v", file.String(), downloaded, err)
 	}
 }
 

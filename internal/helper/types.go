@@ -82,10 +82,9 @@ type Attachment struct {
 }
 
 type Link struct {
-	URL         string      `json:"url"`
-	Title       string      `json:"title,omitempty"`
-	Description string      `json:"description,omitempty"`
-	Picture     *Attachment `json:"picture,omitempty"`
+	URL     string      `json:"url"`
+	Title   string      `json:"title,omitempty"`
+	Picture *Attachment `json:"picture,omitempty"`
 }
 
 type Message struct {

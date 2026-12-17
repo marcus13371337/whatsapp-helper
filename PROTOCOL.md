@@ -139,7 +139,7 @@ A message:
 | `from_me` | Whether the linked account sent it, from any device. |
 | `sent_at` | Date. |
 | `text` | May be empty. Shared links and locations arrive as text. Captions of pictures, videos and documents arrive as text. |
-| `link` | When the text shares a web address with a preview: `url`, `title`, `description` and `picture`, an attachment as below. `url` is the address as written in the text, with `https://` added when it has no scheme. `title`, `description` and `picture` are left out when the preview has none. |
+| `link` | When the message shares a web link: `url`, `title` (absent when WhatsApp sent none) and `picture`, an attachment as below, absent when WhatsApp sent no preview image. |
 | `reply_to_id` | The message this one answers, when it is a reply. |
 | `attachments` | List, possibly empty. Each has `id`, `kind` (`image`, `video`, `audio`, `sticker`, `file`), `type` (media type), `name`, `size` (bytes, when known) and `ref`. Voice notes are `audio`. |
 | `reactions` | On history only: `sender_id`, `emoji`. Live changes come as `reaction` events. |
@@ -148,6 +148,8 @@ A message:
 | `history` | `true` when it came with the history the phone sent, not live. |
 
 Keep an attachment's `ref` with the message: it is what `attachment` needs. It contains the attachment's decryption key, so store it like the message itself.
+
+**Differs from Messenger:** `link` comes in every chat. Its `url` is the address as written in the text, with `https://` added when it has no scheme. When a link's full-size `picture` can't be downloaded, `attachment` answers with the small one that came in the message.
 
 ### `send`
 
